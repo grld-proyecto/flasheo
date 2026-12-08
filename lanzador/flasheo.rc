@@ -1,0 +1,29 @@
+/* Información de versión del lanzador — hace que el .exe muestre "Flasheo" en Propiedades.
+   Ayuda a la confianza/reputación del binario firmado. Compilar con rc.exe (MSVC) o windres (MinGW). */
+#include <windows.h>
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 3,3,0,0
+ PRODUCTVERSION 3,3,0,0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName",      "Grld"
+      VALUE "FileDescription",  "Flasheo - editor de video libre y gratuito"
+      VALUE "FileVersion",      "3.3.0"
+      VALUE "InternalName",     "Flasheo"
+      VALUE "LegalCopyright",   "(c) 2026 Grld - GNU GPL-3.0 - software libre y gratis"
+      VALUE "OriginalFilename", "Flasheo.exe"
+      VALUE "ProductName",      "Flasheo"
+      VALUE "ProductVersion",   "3.3.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

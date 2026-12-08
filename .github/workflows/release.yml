@@ -1,0 +1,81 @@
+# Flasheo — compilar el lanzador y FIRMAR en Windows (SignPath Foundation).
+#
+# Este flujo se ACTIVA de verdad cuando SignPath Foundation apruebe el proyecto y hayas
+# guardado los secretos (abajo). Mientras tanto sirve de plantilla y documenta los pasos.
+#
+# Por qué en CI y en Windows: SignPath firma los artefactos que produce tu CI (exige
+# compilación automatizada y verificable), y el lanzador .exe hay que compilarlo en Windows.
+#
+# Qué se firma (SAC evalúa CADA ejecutable que se carga):
+#   - Flasheo.exe  (el lanzador nativo, punto de entrada)   -> se firma aquí
+#   - ffmpeg.exe   (motor de render; el build de gyan/BtbN viene SIN firmar) -> se firma aquí
+#   - node\node.exe ya viene firmado por OpenJS -> NO se re-firma
+name: Compilar y firmar (release)
+
+on:
+  workflow_dispatch: {}
+  release:
+    types: [published]
+
+permissions:
+  contents: write     # para adjuntar el zip al release
+  id-token: write     # SignPath usa OIDC para verificar el origen del artefacto
+
+jobs:
+  build-sign:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1) Compilar el lanzador nativo con MSVC (siempre presente en windows-latest).
+      - name: Compilar Flasheo.exe
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          rc /nologo /fo lanzador\flasheo.res lanzador\flasheo.rc
+          cl /nologo /O2 /DUNICODE /D_UNICODE lanzador\flasheo.c lanzador\flasheo.res /Fe:Flasheo.exe /link advapi32.lib
+          dir Flasheo.exe
+
+      # 2) Ensamblar el paquete Windows.  << COMPLETAR según tu empaquetado >>
+      #    Debe dejar una carpeta "MontajeLigero/" con:
+      #      - Flasheo.exe (recién compilado, en la raíz, como punto de entrada; reemplaza a Montaje.cmd)
+      #      - node\node.exe            (Node oficial de nodejs.org — descargar aquí)
+      #      - app\ffmpeg\ffmpeg.exe    (FFmpeg de gyan.dev/BtbN — descargar aquí)
+      #      - app\server.js, app\render.js, app\plan.js, app\frontera.js, app\cifrado.js
+      #      - app\web\*  (incluye i18n.js, splash.js, exporter.js, qr-*.png, fonts\, etc.)
+      #      - LICENSE, ES-GRATIS-LEEME.txt, LEEME.txt
+      #    (La lógica de copiar/estampar versión/integridad está en build.sh; pórtala a PowerShell
+      #     o corre build.sh en WSL/bash. La integridad debe calcularse DESPUÉS de firmar.)
+      - name: Ensamblar paquete
+        shell: pwsh
+        run: |
+          Write-Host "TODO: ensamblar MontajeLigero/ con Flasheo.exe + node.exe + ffmpeg.exe + app/ + web/"
+          # Ejemplo de descarga de binarios (ajusta versiones/URLs oficiales):
+          # Invoke-WebRequest https://nodejs.org/dist/vXX/win-x64/node.exe -OutFile MontajeLigero/node/node.exe
+          # (ffmpeg: usar un build oficial gyan.dev/BtbN y verificar su checksum)
+
+      # 3) FIRMAR con SignPath Foundation (acción oficial).  Verifica los nombres de inputs
+      #    contra la doc vigente de SignPath; los slugs/ids salen de tu panel tras la aprobación.
+      - name: Firmar Flasheo.exe y ffmpeg.exe
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORG_ID }}
+          project-slug: flasheo
+          signing-policy-slug: release-signing          # política de firma de release en SignPath
+          artifact-configuration-slug: windows-zip       # define en SignPath qué .exe dentro del zip se firman
+          github-artifact-id: ${{ steps.subir.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: firmado
+
+      # 4) Recalcular integridad.json/HUELLAS con los .exe YA firmados, zipear y adjuntar al release.
+      - name: Empaquetar firmado y publicar
+        shell: pwsh
+        run: |
+          Write-Host "TODO: recalcular integridad con los binarios firmados, zipear y subir al release"
+
+# --- SECRETOS A GUARDAR (Settings -> Secrets and variables -> Actions), tras la aprobación de SignPath:
+#   SIGNPATH_API_TOKEN   (token de usuario de SignPath)
+#   SIGNPATH_ORG_ID      (id de tu organización/proyecto en SignPath)
+# Y en SignPath: crea el proyecto "flasheo", la política "release-signing" y la
+# configuración de artefacto "windows-zip" (que marca Flasheo.exe y app/ffmpeg/ffmpeg.exe).
