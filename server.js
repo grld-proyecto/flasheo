@@ -26,13 +26,14 @@ const INTEG = (() => {
       if (!okh) bad.push(rel);
     } catch (_) { bad.push(rel); }
   }
-  for (const rel of ['server.js', 'render.js', 'plan.js', 'web/exporter.js', 'web/app.js', 'web/bridge.js', 'web/splash.js', 'web/index.html']) if (!(rel in list)) bad.push(rel + ' (sin huella)');
+  for (const rel of ['server.js', 'render.js', 'plan.js', 'frontera.js', 'web/exporter.js', 'web/app.js', 'web/bridge.js', 'web/splash.js', 'web/index.html']) if (!(rel in list)) bad.push(rel + ' (sin huella)');
   return { ok: !bad.length, bad };
 })();
 if (!INTEG.ok) { console.error('Flasheo NO se abrió: estos archivos fueron modificados o están dañados:\n  ' + INTEG.bad.join('\n  ') + '\nDescarga el paquete otra vez.'); process.exit(3); }
 const X = require('./web/exporter.js');
 const R = require('./render.js');
 const Plan = require('./plan.js');   // decisiones puras de render (encoder, tramos) — testeable sin FFmpeg
+const F = require('./frontera.js');   // frontera de seguridad: ¿esta petición es segura? — pura y testeable sin servidor
 const { Lock } = require('./cifrado.js');   // candado: contraseña + atado a la computadora
 
 const VERSION = '1.0.0';
@@ -81,11 +82,11 @@ process.on('unhandledRejection', e => mlog('error', 'Promesa rechazada (no tumba
 
 /* ---------- rutas ---------- */
 const norm = p => path.resolve(String(p));
-const isUNC = p => /^(\\\\|\/\/)/.test(String(p));
-const MEDIA_EXT = new Set(['mp4', 'mov', 'm4v', 'mkv', 'webm', 'avi', 'wmv', 'mts', 'm2ts', '3gp', 'mpg', 'mpeg', 'ts', 'mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'flac', 'opus', 'wma', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif']);
+const isUNC = F.esUNC;
+const MEDIA_EXT = F.EXT_MEDIA;
 const MEDIA_MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', ogg: 'audio/ogg', oga: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/ogg', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif' };
 const roots = () => [...(Array.isArray(cfg.carpetas) ? cfg.carpetas : []), cfg.importados].filter(r => typeof r === 'string' && path.isAbsolute(r) && !isUNC(r)).map(norm);   // nunca carpetas de red; «Importados» siempre visible   // nunca carpetas de red
-const under = (p, r) => { const n = norm(p), b = r.endsWith(path.sep) ? r : r + path.sep; return isWin ? (n.toLowerCase() === r.toLowerCase() || n.toLowerCase().startsWith(b.toLowerCase())) : (n === r || n.startsWith(b)); };
+const under = (p, r) => F.bajo(p, r, isWin);
 const inRoots = p => roots().some(r => under(p, r));
 function realOk(p) { try { const rp = fs.realpathSync(p); return inRoots(rp) ? rp : null; } catch (_) { return null; } }   // un enlace simbólico no puede salir de las carpetas permitidas
 const knownMedia = new Map();   // ruta → datos de FFmpeg (solo rutas sondeadas y aceptadas)
@@ -154,14 +155,7 @@ function runWhisper(exe, args, onProg) {
   });
 }
 
-/* ---------- revisión de lo que se va a ejecutar ---------- */
-const OK_FILTERS = new Set(['setpts', 'asetpts', 'reverse', 'areverse', 'hqdn3d', 'unsharp', 'smartblur', 'afftdn', 'adeclip', 'dynaudnorm', 'scale', 'format', 'fps', 'trim', 'atrim', 'fade', 'afade', 'overlay', 'rotate', 'eq', 'hue', 'colorchannelmixer', 'gblur', 'vignette', 'crop', 'geq', 'atempo', 'adelay', 'amix', 'aformat', 'volume', 'pad', 'null', 'anull', 'split', 'asplit', 'boxblur', 'setsar', 'apad', 'aresample', 'colorbalance', 'unsharp', 'hflip', 'vflip', 'transpose', 'loop', 'tpad', 'concat']);
-function filterNames(script) {
-  const names = []; let q = false, seg = '';
-  const flush = () => { const s = seg.replace(/^\s*(\[[^\]]*\]\s*)*/, '').replace(/(\s*\[[^\]]*\])*\s*$/, '').trim(); if (s) names.push(s.split('=')[0].trim()); seg = ''; };
-  for (const ch of script) { if (ch === "'") q = !q; if (!q && (ch === ',' || ch === ';')) flush(); else seg += ch; }
-  flush(); return names;
-}
+/* ---------- revisión de lo que se va a ejecutar (la decisión vive en frontera.js) ---------- */
 /* ---------- aceleración por hardware (GPU): se prueba con un ENCODE REAL; si ninguno pasa, CPU ----------
    Funciona en cualquier Windows: detecta sola NVIDIA (NVENC), AMD (AMF) o Intel (QuickSync) y cae a CPU si no hay. */
 let HWCAPS = null;   // {h264:'nvenc'|'amf'|'qsv'|null, h265:..., lista:[...]}
@@ -186,22 +180,11 @@ async function ensureHW() {
   if (!HWCAPS) { try { HWCAPS = await detectHW(); mlog('info', 'Aceleración de video: ' + (HWCAPS.lista.length ? HWCAPS.lista.join(', ').toUpperCase() + ' (GPU disponible)' : 'ninguna GPU compatible; se usa CPU')); } catch (_) { HWCAPS = { h264: null, h265: null, lista: [] }; } }
   return HWCAPS;
 }
+/* Adaptador: inyecta el estado en runtime (medios conocidos, temporal de esta exportación)
+   en la frontera pura, y conserva el comportamiento de lanzar error para quien lo llama. */
 function checkJob(args, script, tmp) {
-  if (typeof script === 'string') {
-    if (script.length > 4e6) throw new Error('filtro demasiado grande');
-    const bad = filterNames(script).filter(n => !OK_FILTERS.has(n));
-    if (bad.length) throw new Error('filtro no permitido: ' + bad.slice(0, 3).join(', ').slice(0, 80));
-  }
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i];
-    if (typeof a !== 'string' || /[\r\n\0]/.test(a)) throw new Error('argumento inválido');
-    if (a === '-i') {
-      const v = args[i + 1];
-      if (/^(color=c=0x[0-9a-fA-F]{6}:s=\d{2,5}x\d{2,5}:r=\d{1,3}|anullsrc=r=48000:cl=stereo)$/.test(v)) continue;
-      if (known(v) || (tmp && under(v, tmp))) continue;
-      throw new Error('entrada no autorizada: ' + path.basename(String(v)));
-    }
-  }
+  const r = F.validarPeticion({ args, script, esEntradaOk: v => known(v) || (tmp && under(v, tmp)) });
+  if (!r.ok) throw new Error(r.motivo);
 }
 
 /* ---------- saneo del proyecto (el servidor no confía en el navegador) ---------- */
@@ -265,7 +248,7 @@ function shellOpen(p, select) {
     else spawn('xdg-open', [select ? path.dirname(p) : p], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
   } catch (_) {}
 }
-const safeName = (s, d) => String(s || d).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/\.{2,}/g, '.').replace(/^\.+/, '').trim().slice(0, 90) || d;
+const safeName = F.nombreSeguro;
 function unique(dir, base, ext) { let p = path.join(dir, base + ext), i = 2; while (fs.existsSync(p)) p = path.join(dir, `${base} (${i++})${ext}`); return p; }
 
 /* ---------- API ---------- */
