@@ -26,12 +26,13 @@ const INTEG = (() => {
       if (!okh) bad.push(rel);
     } catch (_) { bad.push(rel); }
   }
-  for (const rel of ['server.js', 'render.js', 'web/exporter.js', 'web/app.js', 'web/bridge.js', 'web/splash.js', 'web/index.html']) if (!(rel in list)) bad.push(rel + ' (sin huella)');
+  for (const rel of ['server.js', 'render.js', 'plan.js', 'web/exporter.js', 'web/app.js', 'web/bridge.js', 'web/splash.js', 'web/index.html']) if (!(rel in list)) bad.push(rel + ' (sin huella)');
   return { ok: !bad.length, bad };
 })();
 if (!INTEG.ok) { console.error('Flasheo NO se abrió: estos archivos fueron modificados o están dañados:\n  ' + INTEG.bad.join('\n  ') + '\nDescarga el paquete otra vez.'); process.exit(3); }
 const X = require('./web/exporter.js');
 const R = require('./render.js');
+const Plan = require('./plan.js');   // decisiones puras de render (encoder, tramos) — testeable sin FFmpeg
 const { Lock } = require('./cifrado.js');   // candado: contraseña + atado a la computadora
 
 const VERSION = '1.0.0';
@@ -185,20 +186,6 @@ async function ensureHW() {
   if (!HWCAPS) { try { HWCAPS = await detectHW(); mlog('info', 'Aceleración de video: ' + (HWCAPS.lista.length ? HWCAPS.lista.join(', ').toUpperCase() + ' (GPU disponible)' : 'ninguna GPU compatible; se usa CPU')); } catch (_) { HWCAPS = { h264: null, h265: null, lista: [] }; } }
   return HWCAPS;
 }
-function vencArgs(name, codec, crf) {
-  const cq = String(codec === 'h265' ? crf + 3 : crf);   // CQ ~ CRF (no idéntico; el hardware pide un pelín más de bitrate)
-  if (name === 'nvenc') return codec === 'h265'
-    ? ['-c:v', 'hevc_nvenc', '-tag:v', 'hvc1', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', cq, '-b:v', '0']
-    : ['-c:v', 'h264_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', cq, '-b:v', '0', '-profile:v', 'high'];
-  if (name === 'amf') return codec === 'h265'
-    ? ['-c:v', 'hevc_amf', '-tag:v', 'hvc1', '-quality', 'quality', '-rc', 'cqp', '-qp_i', cq, '-qp_p', cq]
-    : ['-c:v', 'h264_amf', '-quality', 'quality', '-rc', 'cqp', '-qp_i', cq, '-qp_p', cq, '-profile:v', 'high'];
-  if (name === 'qsv') return codec === 'h265'
-    ? ['-c:v', 'hevc_qsv', '-tag:v', 'hvc1', '-global_quality', cq, '-preset', 'medium']
-    : ['-c:v', 'h264_qsv', '-global_quality', cq, '-preset', 'medium', '-profile:v', 'high'];
-  return null;
-}
-
 function checkJob(args, script, tmp) {
   if (typeof script === 'string') {
     if (script.length > 4e6) throw new Error('filtro demasiado grande');
@@ -432,26 +419,18 @@ const api = {
     const mode = ['auto', 'normal', 'copia'].includes(q.mode) ? q.mode : 'auto';
     /* aceleración: auto (GPU si hay), gpu (forzar), cpu (solo software, máxima calidad) */
     const accel = ['auto', 'cpu', 'gpu'].includes(q.accel) ? q.accel : 'auto';
+    // --- Decisiones de render, concentradas en plan.js (puras y testeables) ---
     let venc = 'cpu';
     if (!o.audioOnly && accel !== 'cpu') {
-      const caps = await ensureHW();
-      const pick = caps && caps[o.codec];
-      if (pick) { o.venc = vencArgs(pick, o.codec, o.crf); venc = pick; }
-      else if (accel === 'gpu') mlog('warn', 'Se pidió GPU pero ningún encoder por hardware funciona en esta PC; se exporta con CPU.');
+      const caps = await ensureHW();   // detección de hardware (I/O, se queda en el servidor)
+      const ep = Plan.planEncoder(o, accel, caps);
+      venc = ep.venc; if (ep.args) o.venc = ep.args;
+      if (ep.warnGpu) mlog('warn', 'Se pidió GPU pero ningún encoder por hardware funciona en esta PC; se exporta con CPU.');
     }
     const cpus = os.cpus().length;
-    let parallel = o.audioOnly || mode === 'normal' || o.venc ? 1 : (cfg.tramos === 'auto' ? Math.max(2, Math.min(8, Math.round(cpus / 4))) : num(cfg.tramos, 1, 16, 2));
-    // con GPU un solo proceso: dividir en tramos solo contendería el chip de video (y de paso evita el crash de RAM del CPU)
-    /* límite por memoria: cada FFmpeg en 4K/60 con varias capas usa varios GB; si lanzamos demasiados a la vez, la PC se queda sin RAM y se cae.
-       Estimamos la RAM por proceso según la resolución y no pasamos de ~60 % de la RAM total. */
-    if (parallel > 1) {
-      const px = o.W * o.H, fpsK = (o.fps > 45 ? 1.5 : 1);
-      const perProc = (px >= 3840 * 2160 ? 3.5 : px >= 2560 * 1440 ? 2.2 : px >= 1920 * 1080 ? 1.3 : 0.7) * fpsK;
-      const byRam = Math.max(1, Math.floor((os.totalmem() / 1e9 * 0.6) / perProc));
-      const capped = Math.min(parallel, byRam);
-      if (capped < parallel) mlog('info', `Tramos ajustados de ${parallel} a ${capped} para no agotar la RAM (${o.W}×${o.H} ${o.fps} cps, ${Math.round(os.totalmem() / 1e9)} GB)`);
-      parallel = capped;
-    }
+    const pp = Plan.planParallel(o, mode, !!o.venc, cfg, { cpus, totalmem: os.totalmem() });
+    const parallel = pp.parallel;
+    if (pp.note) mlog('info', pp.note);
     job = { out, procs: [], t: 0, total: 0, via: '' };
     mlog('info', `Render: ${out} · ${o.audioOnly ? 'MP3' : `${o.W}×${o.H} ${o.fps} cps ${o.codec} CRF ${o.crf} ${o.venc ? 'GPU ' + venc.toUpperCase() : o.preset + ' (CPU)'}`} · modo ${mode} · prioridad ${prio} · hasta ${parallel} tramo(s) · ${cpus} núcleos / ${Math.round(os.totalmem() / 1e9)} GB`);
     emit('progreso', { t: 0, total: 0 });
