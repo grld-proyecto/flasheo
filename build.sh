@@ -5,7 +5,7 @@ set -e; V=${1:-1.2}; SRC=${2:-}; VER="$V.0$SRC"; B=/home/claude/ligbuild/Montaje
 rm -f $B/app/*.js $B/app/web/*.js $B/app/web/*.css $B/app/web/*.html $B/app/web/*.png   # limpiar fuentes viejas: ningún archivo muerto se cuela en integridad
 cp $S/{server.js,render.js,cifrado.js,plan.js,frontera.js} $B/app/; cp $S/web/{index.html,app.js,bridge.js,exporter.js,i18n.js,splash.js,fonts.css,icon.png,qr-kofi.png,qr-paypal.png,qr-cripto.png} $B/app/web/; cp $S/web/fonts/* $B/app/web/fonts/
 mkdir -p $B/app/whisper; [ -f $B/app/whisper/LEEME-whisper.txt ] || cp $S/whisper/LEEME-whisper.txt $B/app/whisper/ 2>/dev/null
-cp $S/LICENSE $S/ES-GRATIS-LEEME.txt $B/   # software libre GPL-3.0 + aviso de que es gratis
+cp $S/LICENSE $S/ES-GRATIS-LEEME.txt $S/LEEME.txt $B/   # software libre GPL-3.0 + aviso de que es gratis + guía
 # estampar versión (con sufijo de fuente) ANTES de calcular la integridad
 sed -i "s/const VERSION = '[^']*';/const VERSION = '$VER';/" $B/app/server.js
 sed -i "s/const VERSION='[^']*'/const VERSION='$VER'/" $B/app/web/app.js

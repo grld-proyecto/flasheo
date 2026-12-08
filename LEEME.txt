@@ -1,0 +1,38 @@
+FLASHEO — editor de video libre y GRATIS
+=========================================
+
+Flasheo es software libre (GNU GPL-3.0) y es GRATIS. Siempre lo será.
+Si alguien te lo vendió, te estafaron. Descárgalo gratis buscando "Flasheo"
+en GitHub o en Economizando.
+
+QUÉ ES
+Editor de video ligero: línea de tiempo, textos, filtros, animaciones, audio y
+exportación MP4/MP3 con FFmpeg. El motor es un proceso pequeño; la interfaz abre
+en una ventana del navegador que ya tienes (puedes cerrarla y el render sigue).
+No envía nada a internet, sin anuncios, sin telemetría.
+
+CÓMO ABRIRLO
+1. Descomprime la carpeta completa (por ejemplo en C:\Flasheo).
+2. Doble clic en  Flasheo.exe
+   (En la versión de desarrollo sin firmar, el arranque es  Montaje.cmd.)
+3. Se abre el motor (consola) y la ventana del editor. Para salir, cierra la consola.
+4. No lo abras como administrador: no lo necesita y es más seguro sin eso.
+
+SI WINDOWS LO BLOQUEA
+- SmartScreen ("editor desconocido"): elige "Más información" > "Ejecutar de todas formas".
+- Control Inteligente de Aplicaciones (SAC): la versión firmada (SignPath) está pensada para
+  pasar sin bloqueo. Si usas una versión sin firmar y SAC la bloquea, puedes desactivar SAC
+  en Seguridad de Windows > Control de aplicaciones y navegador.
+
+DÓNDE QUEDAN TUS COSAS
+- Proyectos: Documentos\Flasheo\Proyectos
+- Videos exportados: Videos\Flasheo (nunca sobrescribe; añade (2), (3)...)
+- Importar no copia nada: usa el archivo donde está (ideal para videos grandes).
+
+IDIOMAS
+Español, inglés y portugués. Cámbialo en el modal de Ayuda (botón "?").
+
+APOYO (opcional)
+Flasheo es gratis. Si quieres apoyar su desarrollo, dentro de la app está el botón "Apoyar".
+
+© 2026 Grld — GNU GPL-3.0
