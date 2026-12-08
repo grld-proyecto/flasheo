@@ -1,0 +1,32 @@
+SUBTÍTULOS AUTOMÁTICOS (offline, en esta PC)
+============================================
+Flasheo puede transcribir el audio y crear subtítulos SIN subir nada a internet.
+Para activarlo, coloca AQUÍ (en esta carpeta "whisper") dos archivos, una sola vez:
+
+1) EL PROGRAMA (motor de voz) — whisper.cpp
+   - Ve a: https://github.com/ggerganov/whisper.cpp/releases
+   - Baja el paquete de Windows (por ejemplo "whisper-blas-bin-x64.zip").
+   - Descomprímelo y copia aquí el archivo:  whisper-cli.exe
+     (en versiones viejas se llama  main.exe  — también sirve).
+
+2) EL MODELO en español (elige UNO):
+   - Más preciso:  ggml-small.bin   (~466 MB)
+   - Equilibrado:  ggml-base.bin    (~142 MB)
+   - Más liviano:  ggml-tiny.bin    (~75 MB, menos preciso)
+   Descárgalo de:
+     https://huggingface.co/ggerganov/whisper.cpp/tree/main
+   (o usa el script "models/download-ggml-model" que viene con whisper.cpp)
+   y cópialo aquí tal cual (sin renombrar).
+
+Al terminar, esta carpeta debe tener algo como:
+   whisper-cli.exe
+   ggml-base.bin
+
+Luego abre Flasheo → pestaña Texto → "Generar subtítulos automáticos".
+
+NOTAS
+- Si la PC del tribunal no deja descargar, baja los 2 archivos en otra
+  computadora y pásalos por USB.
+- Todo corre en tu equipo; el audio no sale de la PC.
+- Es más rápido con más núcleos de procesador. Revisa siempre el resultado:
+  el motor puede equivocarse en nombres propios o audio poco claro.

@@ -1,0 +1,25 @@
+========================================================================
+  FLASHEO ES GRATIS  —  ⚡  software libre, para todo el mundo
+========================================================================
+
+Flasheo es un editor de video GRATUITO y de CÓDIGO ABIERTO (licencia GPL-3.0).
+
+  >> NADIE debe cobrarte por Flasheo. Si alguien te lo vendió, te estafaron. <<
+
+Descárgalo gratis, siempre, desde los sitios oficiales:
+  - GitHub:       busca "Flasheo"  (versión que termina en  g )
+  - Economizando: busca "Flasheo"  (versión que termina en  e )
+
+Puedes usarlo, copiarlo, estudiarlo y compartirlo libremente.
+Como es GPL-3.0, cualquiera que lo modifique y lo reparta DEBE:
+  - mantenerlo también libre y de código abierto (no volverlo de pago/cerrado),
+  - entregar el código fuente,
+  - conservar los créditos de autoría (© 2026 Grld — obra MTJ-34763688E3DE).
+
+Si te gusta y quieres apoyar su desarrollo, hay un botón "Apoyar a Flasheo"
+dentro del programa (Ko-fi, PayPal o cripto). Es voluntario. ¡Gracias!
+
+Incluye FFmpeg (también software libre, licencia GPL). El código fuente de
+FFmpeg está disponible en https://ffmpeg.org .
+
+© 2026 Grld / GRLD Proyect — Panamá
