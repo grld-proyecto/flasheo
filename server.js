@@ -26,7 +26,7 @@ const INTEG = (() => {
       if (!okh) bad.push(rel);
     } catch (_) { bad.push(rel); }
   }
-  for (const rel of ['server.js', 'render.js', 'plan.js', 'frontera.js', 'web/exporter.js', 'web/app.js', 'web/bridge.js', 'web/splash.js', 'web/index.html']) if (!(rel in list)) bad.push(rel + ' (sin huella)');
+  for (const rel of ['server.js', 'render.js', 'plan.js', 'frontera.js', 'web/exporter.js', 'web/app.js', 'web/i18n.js', 'web/bridge.js', 'web/splash.js', 'web/index.html']) if (!(rel in list)) bad.push(rel + ' (sin huella)');
   return { ok: !bad.length, bad };
 })();
 if (!INTEG.ok) { console.error('Flasheo NO se abrió: estos archivos fueron modificados o están dañados:\n  ' + INTEG.bad.join('\n  ') + '\nDescarga el paquete otra vez.'); process.exit(3); }
@@ -215,7 +215,7 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
 
 /* ---------- archivos de la interfaz ---------- */
 const WEB = path.join(__dirname, 'web');
-const APP_FILES = new Set(['index.html', 'app.js', 'exporter.js', 'bridge.js', 'splash.js', 'fonts.css', 'icon.png', 'qr-kofi.png', 'qr-paypal.png', 'qr-cripto.png']);
+const APP_FILES = new Set(['index.html', 'app.js', 'exporter.js', 'i18n.js', 'bridge.js', 'splash.js', 'fonts.css', 'icon.png', 'qr-kofi.png', 'qr-paypal.png', 'qr-cripto.png']);
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2', png: 'image/png' };
 function serveStatic(rel, res) {
   if (!(APP_FILES.has(rel) || /^fonts\/[a-z0-9-]+\.woff2$/.test(rel))) { res.writeHead(404, SEC); return res.end('No encontrado'); }

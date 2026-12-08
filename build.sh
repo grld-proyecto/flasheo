@@ -2,7 +2,7 @@
 # Arma Flasheo (Windows x64): copia código, estampa versión, genera integridad.json y HUELLAS, y comprime.
 # Uso: build.sh <version> [fuente]   p.ej. build.sh 2.8 g  (GitHub)  |  build.sh 2.8 e  (Economizando)
 set -e; V=${1:-1.2}; SRC=${2:-}; VER="$V.0$SRC"; B=/home/claude/ligbuild/MontajeLigero; S=/home/claude/ligero
-cp $S/{server.js,render.js,cifrado.js,plan.js,frontera.js} $B/app/; cp $S/web/{index.html,app.js,bridge.js,exporter.js,splash.js,fonts.css,icon.png,qr-kofi.png,qr-paypal.png,qr-cripto.png} $B/app/web/; cp $S/web/fonts/* $B/app/web/fonts/
+cp $S/{server.js,render.js,cifrado.js,plan.js,frontera.js} $B/app/; cp $S/web/{index.html,app.js,bridge.js,exporter.js,i18n.js,splash.js,fonts.css,icon.png,qr-kofi.png,qr-paypal.png,qr-cripto.png} $B/app/web/; cp $S/web/fonts/* $B/app/web/fonts/
 mkdir -p $B/app/whisper; [ -f $B/app/whisper/LEEME-whisper.txt ] || cp $S/whisper/LEEME-whisper.txt $B/app/whisper/ 2>/dev/null
 cp $S/LICENSE $S/ES-GRATIS-LEEME.txt $B/   # software libre GPL-3.0 + aviso de que es gratis
 # estampar versión (con sufijo de fuente) ANTES de calcular la integridad
