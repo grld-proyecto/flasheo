@@ -114,22 +114,22 @@ animIn,animOut,animInDur,animOutDur,afIn,afOut, txt?}]}`
 - Gotcha test: Playwright marca `navigator.webdriver`, lo que apaga el splash (así no estorba a lig_full/lig_sec). Para probarlo: `window.__splForce=true` por addInitScript. El servidor da token de un solo uso → usar UN contexto y cambiar de escenario con storage+reload (ver `real/lig_splash.js`, 18/18).
 
 ## Estado y pendientes
-- Marca: producto renombrado a **Flashet** (tema rayo/centella, ícono de rayo rosa→azul en web/icon.png). Renombrado SOLO lo visible (título, logo, splash, candado, bienvenida, ayuda, logs, LEEME, tema por defecto). NO tocado aún (para no romper activación/proyectos/pruebas): rutas de datos (`MontajeLigero`, `Videos\Montaje`), extensión `.montaje`, claves `montaje.*`/`MONTAJE_`/`x-montaje`, API global `MontajeExport`, marcador `app:'Montaje'`, carpeta/zip del paquete. Pendiente: rebrand completo con migración cuando Gerardo fije el nombre final (ojo: "Flasher" en inglés es jerga; por eso Flashet).
+- Marca: producto renombrado a **Flashet** (tema rayo/centella, ícono de rayo rosa→azul en web/icon.png). Renombrado SOLO lo visible (título, logo, splash, candado, bienvenida, ayuda, logs, LEEME, tema por defecto). NO tocado aún (para no romper activación/proyectos/pruebas): rutas de datos (`MontajeLigero`, `Videos\Montaje`), extensión `.montaje`, claves `montaje.*`/`MONTAJE_`/`x-montaje`, API global `MontajeExport`, marcador `app:'Montaje'`, carpeta/zip del paquete. Pendiente: rebrand completo con migración cuando el dueño fije el nombre final (ojo: "Flasher" en inglés es jerga; por eso Flashet).
 - Anti-copiones: eliminados TODOS los nombres de otros editores del código empaquetado (CapCut, Premiere, DaVinci, VEED, Camtasia, Final Cut) — eran comentarios + 2 textos visibles. CLAUDE.md (no se empaqueta) aún los menciona como contexto histórico.
-- Entregado hasta 2.4 (marca final Flasheo + ícono verde-azul del diseño de Gerardo). Antes: 2.3 (marca + ícono + limpieza anti-copiones). Antes: 2.2 (aceleración por GPU con auto-detección + respaldo CPU, selector en exportar). Antes: 2.1 (integridad 3 hashes, candado v3 SHA-512 compat v2, Konami). Probado en la nube (Linux): completa 123/123, seguridad 45/45, splash 18/18, integridad manipulada → no arranca, candado v3+v2 ok, detección GPU → ninguna → CPU ok. NVENC/AMF/QSV sin probar (sin GPU en la nube).
-  El usuario (Gerardo, tribunal en Panamá, Windows, 24 núcleos / 17 GB) lo está probando en su PC; ya reportó y se corrigió el crash de 4K60 (la GPU además lo elimina de raíz). Falta saber qué GPU tiene esa PC.
+- Entregado hasta 2.4 (marca final Flasheo + ícono verde-azul del diseño del dueño). Antes: 2.3 (marca + ícono + limpieza anti-copiones). Antes: 2.2 (aceleración por GPU con auto-detección + respaldo CPU, selector en exportar). Antes: 2.1 (integridad 3 hashes, candado v3 SHA-512 compat v2, Konami). Probado en la nube (Linux): completa 123/123, seguridad 45/45, splash 18/18, integridad manipulada → no arranca, candado v3+v2 ok, detección GPU → ninguna → CPU ok. NVENC/AMF/QSV sin probar (sin GPU en la nube).
+  El dueño (Windows, 24 núcleos / 17 GB) lo está probando en su PC; ya reportó y se corrigió el crash de 4K60 (la GPU además lo elimina de raíz). Falta saber qué GPU tiene esa PC.
 - Skill de dev agregada al repo: `.claude/skills/verification-before-completion/` (de obra/superpowers, vía `npx skills use`). Guía interna; no se empaqueta.
 - Pendiente de probar en su Windows: candado, subtítulos automáticos reales (con whisper + modelo que él baja),
-  y que la red del tribunal permita bajar el modelo (~150 MB) — si no, por USB.
+  y que la red del trabajo permita bajar el modelo (~150 MB) — si no, por USB.
 - Pendientes de decisión del usuario (no hacer sin que los pida): separación voz/música (Demucs),
   retoque facial con IA, reescalado con IA. Firma de código del .exe (quita "Editor desconocido"): necesita
-  certificado (AD del tribunal, o comercial ~300-500 USD/año; Azure Trusted Signing no aplica a Panamá).
+  certificado (de una institución, o comercial ~300-500 USD/año; Azure Trusted Signing no aplica a Panamá).
 - La app completa de Windows con Electron (2.0.1, en `/home/claude/desk/app`) tiene el diseño viejo;
   pasar a ella el sistema de diseño y las mejoras quedó pendiente.
 
 ## Donaciones (2.5)
 - Panel "💚 Apoyar a Flasheo": botón en la barra (`data-act=donar`) y en Ayuda. `openDonate()` en app.js, config `DONA` (kofi, paypal, cripto vacía).
-- Ko-fi https://ko-fi.com/flasheog + PayPal https://paypal.me/GeraldLlorent, cada uno con QR (web/qr-*.png, generados con python qrcode, en APP_FILES + integridad). Cripto: USDT TRON/TRC20, dirección TG4tdN41KfhGwmzBhDBm9aoXTisTjwT1fY (de Binance Spot), con qr-cripto.png. Probado 8/8.
+- Ko-fi https://ko-fi.com/flasheog + PayPal https://paypal.me/grldProyecto, cada uno con QR (web/qr-*.png, generados con python qrcode, en APP_FILES + integridad). Cripto: USDT TRON/TRC20, dirección TG4tdN41KfhGwmzBhDBm9aoXTisTjwT1fY (de Binance Spot), con qr-cripto.png. Probado 8/8.
 - Enlaces abren externos (target=_blank). Gotcha: QR nuevos hay que copiarlos en build.sh y sumarlos a APP_FILES (si no: 404 → CSP). Probado 7/7 (abre, enlaces, QR carga, sin errores).
 - Correg. marca: textos "Montaje" visibles que faltaban (bridge "proyectos de Montaje", app.js log inicio + "Reinstala Montaje"). Interno MontajeExport/app:'Montaje'/rutas se mantienen.
 

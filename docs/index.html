@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Flasheo — editor de video gratis para Windows</title>
+<meta name="description" content="Flasheo es un editor de video libre y gratuito para Windows: línea de tiempo, textos, filtros, subtítulos y exportación MP4. Sin anuncios, sin cuenta y sin telemetría.">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+
+<header class="cabecera">
+  <img src="flasheo-192.png" width="96" height="96" alt="">
+  <h1>Flasheo</h1>
+  <p class="lema">Editor de video <strong>libre y gratuito</strong> para Windows.</p>
+  <p>
+    <a class="boton" id="descargar" href="https://github.com/grld-proyecto/flasheo/releases/latest">Descargar gratis para Windows</a>
+  </p>
+  <p class="detalle" id="detalleDescarga">Windows 10 u 11 de 64 bits · archivo .zip</p>
+</header>
+
+<main id="principal">
+  <section aria-labelledby="tGratis" class="aviso">
+    <h2 id="tGratis">Es gratis y siempre lo será</h2>
+    <p>Si alguien te cobró por Flasheo, te estafaron. Descárgalo solo desde esta página o desde
+      <a href="https://github.com/grld-proyecto/flasheo">su código en GitHub</a>.</p>
+  </section>
+
+  <section aria-labelledby="tQue">
+    <h2 id="tQue">Qué puedes hacer</h2>
+    <ul class="lista">
+      <li><strong>Línea de tiempo</strong> con varias pistas de video, texto y audio.</li>
+      <li><strong>Textos, filtros y animaciones</strong> de entrada y salida.</li>
+      <li><strong>Subtítulos</strong>: pega un .srt o genéralos sin internet con Whisper (opcional).</li>
+      <li><strong>Exporta en MP4 o MP3</strong> con FFmpeg, usando la tarjeta de video si la tienes.</li>
+      <li><strong>Modo guiado y modo pro</strong>: sirve si empiezas y si ya editas.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="tPor">
+    <h2 id="tPor">Por qué confiar</h2>
+    <ul class="lista">
+      <li>Sin anuncios, sin cuenta y sin telemetría: no envía nada a internet.</li>
+      <li>Software libre con licencia <a href="https://github.com/grld-proyecto/flasheo/blob/main/LICENSE">GPL-3.0</a>: el código está a la vista.</li>
+      <li>Cada descarga trae sus huellas SHA-256 para comprobar que nadie la alteró.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="tComo">
+    <h2 id="tComo">Cómo se instala</h2>
+    <ol class="lista">
+      <li>Descarga el .zip y descomprímelo completo, por ejemplo en <code>C:\Flasheo</code>.</li>
+      <li>Doble clic en <strong>Flasheo.exe</strong>.</li>
+      <li>Si Windows muestra «Windows protegió su PC», pulsa <em>Más información</em> y luego
+        <em>Ejecutar de todos modos</em>. Sale porque el programa todavía no tiene firma digital.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="tApoyo">
+    <h2 id="tApoyo">Apoyo voluntario</h2>
+    <p>Flasheo no cobra nada. Si te sirve y quieres ayudar a mantenerlo, puedes hacerlo en
+      <a href="https://ko-fi.com/flasheog">Ko-fi</a> o desde el botón «Apoyar» dentro del editor.</p>
+  </section>
+</main>
+
+<footer class="pie">
+  <p>© 2026 Grld · Flasheo es software libre (GPL-3.0).</p>
+</footer>
+<script src="descarga.js"></script>
+</body>
+</html>
