@@ -66,12 +66,35 @@ jobs:
           $real = (Get-FileHash "$B/node/node.exe" -Algorithm SHA256).Hash.ToLower()
           if (-not $esperado -or $real -ne $esperado.ToLower()) { Write-Error "node.exe no coincide con SHASUMS256 ($real vs $esperado)"; exit 1 }
 
-          # ffmpeg.exe (gyan.dev), comprobado contra el .sha256 que publica gyan.dev
-          Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
-          Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256" -OutFile ffmpeg.sha256
-          $esperado = ((Get-Content ffmpeg.sha256 -Raw).Trim() -split '\s+')[0].ToLower()
+          # ffmpeg.exe: primero gyan.dev (el que se probó en la PC de render), con reintentos.
+          # Si gyan.dev no responde (a veces da 503), se usa el build GPL de BtbN en GitHub.
+          # En ambos casos se comprueba el zip contra la suma SHA-256 que publica la misma fuente.
+          function Bajar($url, $out) {
+            for ($i = 1; $i -le 3; $i++) {
+              try { Invoke-WebRequest $url -OutFile $out -ErrorAction Stop; return $true }
+              catch { Write-Warning "Intento $i fallido: $url ($($_.Exception.Message))"; Start-Sleep -Seconds (10 * $i) }
+            }
+            return $false
+          }
+          $fuente = "gyan.dev"
+          $ok = (Bajar "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" ffmpeg.zip) -and
+                (Bajar "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256" ffmpeg.sha256)
+          if ($ok) {
+            $esperado = ((Get-Content ffmpeg.sha256 -Raw).Trim() -split '\s+')[0].ToLower()
+          } else {
+            $fuente = "BtbN (GitHub)"
+            $rel = Invoke-RestMethod "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+            $asset = $rel.assets | Where-Object { $_.name -match '^ffmpeg-n[\d.]+-latest-win64-gpl-[\d.]+\.zip$' } | Sort-Object name -Descending | Select-Object -First 1
+            if (-not $asset) { Write-Error "No hay build win64-gpl de BtbN"; exit 1 }
+            Invoke-WebRequest $asset.browser_download_url -OutFile ffmpeg.zip
+            $sumas = $rel.assets | Where-Object { $_.name -eq 'checksums.sha256' } | Select-Object -First 1
+            Invoke-WebRequest $sumas.browser_download_url -OutFile ffmpeg.sha256
+            $linea = Get-Content ffmpeg.sha256 | Where-Object { $_ -match [regex]::Escape($asset.name) + '$' } | Select-Object -First 1
+            $esperado = (($linea -split '\s+')[0]).ToLower()
+          }
           $real = (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLower()
-          if ($real -ne $esperado) { Write-Error "ffmpeg.zip no coincide con su .sha256 ($real vs $esperado)"; exit 1 }
+          if (-not $esperado -or $real -ne $esperado) { Write-Error "ffmpeg.zip ($fuente) no coincide con su SHA-256 ($real vs $esperado)"; exit 1 }
+          Write-Output "ffmpeg tomado de $fuente (SHA-256 verificado)"
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg_tmp -Force
           Copy-Item (Get-ChildItem ffmpeg_tmp -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName "$B/app/ffmpeg/ffmpeg.exe"
 
@@ -86,6 +109,8 @@ jobs:
           # Estampar version ANTES de firmar/integridad
           (Get-Content "$B/app/server.js")  -replace "const VERSION = '[^']*';", "const VERSION = '$stamp';" | Set-Content "$B/app/server.js"
           (Get-Content "$B/app/web/app.js") -replace "const VERSION='[^']*'",   "const VERSION='$stamp'"    | Set-Content "$B/app/web/app.js"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       # 3) Subir el paquete sin firmar como artefacto (SignPath lo toma de aquí).
       - name: Subir artefacto sin firmar
