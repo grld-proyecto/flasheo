@@ -1,5 +1,7 @@
-/*! Montaje Ligero — © 2026 Grld. Todos los derechos reservados.
- *  Obra MTJ-34763688E3DE. Prohibido copiar, modificar o distribuir sin permiso escrito del autor. */
+/*! Flasheo — editor de video libre y gratuito · © 2026 Grld (GRLD Proyect).
+ *  Software libre bajo licencia GNU GPL-3.0: puedes usarlo, estudiarlo, compartirlo y
+ *  modificarlo libremente, manteniéndolo libre y con sus créditos. Ver LICENSE.
+ *  Obra MTJ-34763688E3DE · Flasheo es GRATIS: si pagaste por él, te estafaron. */
 'use strict';
 /* Candado de Montaje Ligero (Opción B, variante "solo al activar"):
    - La PRIMERA vez el usuario crea una contraseña; el programa se ata a ESTA computadora.

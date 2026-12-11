@@ -1,0 +1,28 @@
+# Flasheo — pruebas automáticas en cada cambio (Linux, gratis en GitHub Actions).
+# 1) Revisa que todo el JavaScript se pueda leer (sin errores de sintaxis).
+# 2) Exporta proyectos de prueba por las tres vías (copia, paralelo, normal) y revisa el MP4.
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  exportacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Revisar sintaxis
+        run: for f in *.js web/*.js ci/*.js; do node --check "$f" || exit 1; done
+      - name: Prueba de exportación
+        run: node ci/prueba-export.js
