@@ -7,13 +7,19 @@
 #   Flasheo.exe (lanzador) y app/ffmpeg/ffmpeg.exe  ->  se firman aquí
 #   node/node.exe  ->  ya viene firmado por OpenJS, NO se re-firma
 #
-# NOTA: este flujo nunca se ha ejecutado todavía; la primera corrida servirá para ajustar
-# detalles (URL vigente de ffmpeg, nombres exactos de inputs de la acción de SignPath,
-# formato de versión). Revisa los comentarios marcados con «VERIFICA».
+# Mientras SignPath no esté aprobado (sin los secretos SIGNPATH_*), el flujo NO falla:
+# compila, ensambla y deja el zip SIN FIRMAR como artefacto de la corrida, sin tocar el release.
+# Cuando guardes los secretos, la firma se activa sola y el zip firmado se adjunta al release.
+# La primera corrida con firma servirá para ajustar los nombres de la configuración en SignPath.
 name: Compilar y firmar (release)
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión para estampar en una prueba manual (p. ej. 3.4)"
+        required: false
+        default: "0.0.0"
   release:
     types: [published]
 
@@ -23,6 +29,10 @@ permissions:
 
 env:
   NODE_VERSION: "22.23.5"   # DEBE coincidir con el node.exe que probaste en la PC de render
+  # 'true' solo cuando ya guardaste los dos secretos de SignPath. Sin ellos se salta la firma.
+  HAY_FIRMA: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORG_ID != '' }}
+  # Versión: la etiqueta del release (v3.3 -> 3.3) o la que pongas en una prueba manual.
+  VERSION_IN: ${{ github.event.release.tag_name || inputs.version || '0.0.0' }}
 
 jobs:
   build-sign:
@@ -44,16 +54,47 @@ jobs:
       - name: Ensamblar paquete
         shell: pwsh
         run: |
-          $ver = "${{ github.event.release.tag_name }}".TrimStart('v'); if (-not $ver) { $ver = "0.0.0" }
-          $stamp = "$ver" + "g"      # sufijo g = build de GitHub. VERIFICA que calce con tu convención (p.ej. 3.4.0g)
+          $ver = "$env:VERSION_IN".TrimStart('v'); if (-not $ver) { $ver = "0.0.0" }
+          $stamp = "$ver" + ".0g"    # sufijo g = build de GitHub; igual que build.sh (3.3 -> 3.3.0g)
           $B = "MontajeLigero"
           New-Item -ItemType Directory -Force -Path "$B/node","$B/app/web/fonts","$B/app/ffmpeg","$B/app/whisper" | Out-Null
 
-          # node.exe oficial (firmado por OpenJS)
+          # node.exe oficial (firmado por OpenJS), comprobado contra SHASUMS256.txt de nodejs.org
           Invoke-WebRequest "https://nodejs.org/dist/v$env:NODE_VERSION/win-x64/node.exe" -OutFile "$B/node/node.exe"
+          Invoke-WebRequest "https://nodejs.org/dist/v$env:NODE_VERSION/SHASUMS256.txt" -OutFile node-sums.txt
+          $esperado = ((Select-String -Path node-sums.txt -Pattern ' win-x64/node.exe$').Line -split '\s+')[0]
+          $real = (Get-FileHash "$B/node/node.exe" -Algorithm SHA256).Hash.ToLower()
+          if (-not $esperado -or $real -ne $esperado.ToLower()) { Write-Error "node.exe no coincide con SHASUMS256 ($real vs $esperado)"; exit 1 }
 
-          # ffmpeg.exe (gyan.dev). VERIFICA la URL/version vigente; idealmente fija version y checksum.
-          Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
+          # ffmpeg.exe: primero gyan.dev (el que se probó en la PC de render), con reintentos.
+          # Si gyan.dev no responde (a veces da 503), se usa el build GPL de BtbN en GitHub.
+          # En ambos casos se comprueba el zip contra la suma SHA-256 que publica la misma fuente.
+          function Bajar($url, $out) {
+            for ($i = 1; $i -le 3; $i++) {
+              try { Invoke-WebRequest $url -OutFile $out -ErrorAction Stop; return $true }
+              catch { Write-Warning "Intento $i fallido: $url ($($_.Exception.Message))"; Start-Sleep -Seconds (10 * $i) }
+            }
+            return $false
+          }
+          $fuente = "gyan.dev"
+          $ok = (Bajar "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" ffmpeg.zip) -and
+                (Bajar "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256" ffmpeg.sha256)
+          if ($ok) {
+            $esperado = ((Get-Content ffmpeg.sha256 -Raw).Trim() -split '\s+')[0].ToLower()
+          } else {
+            $fuente = "BtbN (GitHub)"
+            $rel = Invoke-RestMethod "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest" -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+            $asset = $rel.assets | Where-Object { $_.name -match '^ffmpeg-n[\d.]+-latest-win64-gpl-[\d.]+\.zip$' } | Sort-Object name -Descending | Select-Object -First 1
+            if (-not $asset) { Write-Error "No hay build win64-gpl de BtbN"; exit 1 }
+            Invoke-WebRequest $asset.browser_download_url -OutFile ffmpeg.zip
+            $sumas = $rel.assets | Where-Object { $_.name -eq 'checksums.sha256' } | Select-Object -First 1
+            Invoke-WebRequest $sumas.browser_download_url -OutFile ffmpeg.sha256
+            $linea = Get-Content ffmpeg.sha256 | Where-Object { $_ -match [regex]::Escape($asset.name) + '$' } | Select-Object -First 1
+            $esperado = (($linea -split '\s+')[0]).ToLower()
+          }
+          $real = (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLower()
+          if (-not $esperado -or $real -ne $esperado) { Write-Error "ffmpeg.zip ($fuente) no coincide con su SHA-256 ($real vs $esperado)"; exit 1 }
+          Write-Output "ffmpeg tomado de $fuente (SHA-256 verificado)"
           Expand-Archive ffmpeg.zip -DestinationPath ffmpeg_tmp -Force
           Copy-Item (Get-ChildItem ffmpeg_tmp -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName "$B/app/ffmpeg/ffmpeg.exe"
 
@@ -68,6 +109,8 @@ jobs:
           # Estampar version ANTES de firmar/integridad
           (Get-Content "$B/app/server.js")  -replace "const VERSION = '[^']*';", "const VERSION = '$stamp';" | Set-Content "$B/app/server.js"
           (Get-Content "$B/app/web/app.js") -replace "const VERSION='[^']*'",   "const VERSION='$stamp'"    | Set-Content "$B/app/web/app.js"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       # 3) Subir el paquete sin firmar como artefacto (SignPath lo toma de aquí).
       - name: Subir artefacto sin firmar
@@ -80,6 +123,7 @@ jobs:
       # 4) FIRMAR con SignPath Foundation (acción oficial). VERIFICA los nombres de inputs
       #    contra la doc vigente; los slugs/ids salen de tu panel tras la aprobación.
       - name: Firmar Flasheo.exe y ffmpeg.exe
+        if: env.HAY_FIRMA == 'true'
         uses: signpath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -91,17 +135,38 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: MontajeLigero       # sobrescribe con los binarios ya firmados
 
-      # 5) Recalcular integridad CON los binarios firmados, comprimir y adjuntar al release.
-      - name: Integridad + zip + publicar
+      - name: Aviso — sin firma todavía
+        if: env.HAY_FIRMA != 'true'
         shell: pwsh
         run: |
-          $ver = "${{ github.event.release.tag_name }}".TrimStart('v'); if (-not $ver) { $ver = "0.0.0" }
+          $msg = "Firma omitida: faltan los secretos SIGNPATH_API_TOKEN y SIGNPATH_ORG_ID (SignPath aún no aprobado). Se genera el zip SIN FIRMAR como artefacto; el release no se toca."
+          Write-Output "::notice title=Sin firma::$msg"
+          Add-Content $env:GITHUB_STEP_SUMMARY "### Flasheo: build sin firmar`n`n$msg"
+
+      # 5) Recalcular integridad (CON los binarios firmados si hubo firma) y comprimir.
+      - name: Integridad + zip
+        id: zip
+        shell: pwsh
+        run: |
+          $ver = "$env:VERSION_IN".TrimStart('v'); if (-not $ver) { $ver = "0.0.0" }
           python ci/integridad.py MontajeLigero
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $zip = "Flasheo-$ver" + "g-Windows-x64.zip"
+          if ($env:HAY_FIRMA -ne 'true') { $zip = "Flasheo-$ver" + "g-Windows-x64-SIN-FIRMAR.zip" }
           Compress-Archive -Path MontajeLigero -DestinationPath $zip -Force
-          if ("${{ github.event_name }}" -eq "release") {
-            gh release upload "${{ github.event.release.tag_name }}" $zip --clobber
-          }
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+
+      - name: Guardar zip como artefacto de la corrida
+        uses: actions/upload-artifact@v4
+        with:
+          name: flasheo-zip
+          path: ${{ steps.zip.outputs.zip }}
+
+      # 6) Adjuntar al release SOLO si es un release publicado Y el zip está firmado.
+      - name: Adjuntar zip firmado al release
+        if: github.event_name == 'release' && env.HAY_FIRMA == 'true'
+        shell: pwsh
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.zip.outputs.zip }}" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
 
