@@ -1,6 +1,7 @@
-/*! Montaje Ligero — © 2026 Grld. Todos los derechos reservados.
- *  Obra MTJ-34763688E3DE. Prohibido copiar, modificar, redistribuir, vender o usar este código
- *  (total o parcialmente) sin permiso escrito del autor. Ver LICENCIA.txt. */
+/*! Flasheo — editor de video libre y gratuito · © 2026 Grld (GRLD Proyect).
+ *  Software libre bajo licencia GNU GPL-3.0: puedes usarlo, estudiarlo, compartirlo y
+ *  modificarlo libremente, manteniéndolo libre y con sus créditos. Ver LICENSE.
+ *  Obra MTJ-34763688E3DE · Flasheo es GRATIS: si pagaste por él, te estafaron. */
 /* Montaje Ligero — motor de render (Node, sin dependencias).
    Elige la vía más rápida: corte sin recodificar, render en paralelo por tramos o render normal.
    Todo lo arma el servidor con exporter.js: el navegador nunca envía argumentos de FFmpeg. */
@@ -37,7 +38,7 @@ async function render(job, cb = {}) {
   const { P, media, textPngs, o, out, tmp, ff, ffMajor = 6, prio = 'normal' } = job;
   const log = cb.log || (() => {}), total = Math.max(0.1, P.clips.reduce((m, c) => Math.max(m, X.endOf(c)), 0));
   const t0 = Date.now();
-  const META = job.meta ? ['-metadata', 'comment=' + job.meta, '-metadata', 'encoded_by=Montaje Ligero'] : [];
+  const META = job.meta ? ['-metadata', 'comment=' + job.meta, '-metadata', 'encoded_by=Flasheo'] : [];
   const withMeta = a => { const i = a.lastIndexOf(out); return i > 0 ? [...a.slice(0, i), ...META, ...a.slice(i)] : a; };
   const chk = b => { if (job.check) job.check(b.args, b.script); };   // el servidor revisa cada comando antes de ejecutarlo
   /* 1) corte sin recodificar */
